@@ -304,3 +304,63 @@ Nie skonfigurowano publicznych dozwolonych adresów IP (`authorizedNetworks`). P
 - Usługi Firebase Hosting, Cloud Run i Cloud SQL korzystają z zarządzanych mechanizmów bezpieczeństwa Google Cloud.
 
 **Uwaga architektoniczna:** backend jest publicznie dostępny, ponieważ aplikacja frontendowa wywołuje jego API bezpośrednio. Ograniczenie dostępu wyłącznie do warstwy prezentacji wymagałoby zmiany architektury, np. zastosowania pośredniczącego backendu lub dodatkowego mechanizmu uwierzytelniania.
+
+$section =
+
+## 14. Monitoring, logi i kontrola kosztów
+
+### 14.1. Alert budżetowy Google Cloud
+
+W projekcie skonfigurowano miesięczny budżet Google Cloud:
+
+| Parametr | Wartość |
+|---|---|
+| Nazwa | kino-rezerwacje-monthly-budget-200PLN |
+| Budżet miesięczny | 200 PLN |
+| Próg ostrzegawczy | 50% – 100 PLN |
+| Próg ostrzegawczy | 90% – 180 PLN |
+| Próg ostrzegawczy | 100% – 200 PLN |
+
+Powiadomienia e-mail są wysyłane do administratorów rozliczeń i właścicieli projektu.
+
+Alerty informują o wykorzystaniu budżetu, ale nie ograniczają automatycznie wydatków ani nie zatrzymują usług. Dane rozliczeniowe mogą być aktualizowane z opóźnieniem.
+
+### 14.2. Centralne logowanie
+
+Do monitorowania aplikacji wykorzystano Google Cloud Logging.
+
+Logi backendu są dostępne w Logs Explorer dla zasobu Cloud Run – usługa `kino-backend`.
+
+Logi bazy danych są dostępne dla zasobu Cloud SQL – instancja `kino-postgres`.
+
+Oba strumienie logów można przeglądać i filtrować w jednym miejscu za pomocą Logs Explorer.
+
+Przykładowe zapytanie: `resource.type=("cloud_run_revision" OR "cloudsql_database")`
+
+### 14.3. Endpoint kontroli zdrowia API
+
+Backend udostępnia endpoint:
+
+`https://kino-backend-142480704354.europe-central2.run.app/health`
+
+Endpoint wykonuje zapytanie kontrolne do PostgreSQL (`SELECT 1`) i zwraca informację o stanie aplikacji oraz połączenia z bazą danych.
+
+Przykładowa poprawna odpowiedź HTTP 200: `{"status":"ok","database":"connected"}`
+
+W przypadku problemu z połączeniem z bazą danych endpoint zwraca HTTP 503 oraz informację o niedostępności bazy.
+
+### 14.4. Dashboard Google Cloud Monitoring
+
+Utworzono dashboard `Kino Rezerwacje – Monitoring`.
+
+Dashboard zawiera trzy wykresy monitorujące usługę Cloud Run `kino-backend`:
+
+| Wykres | Monitorowana wartość |
+|---|---|
+| Backend – CPU Utilization | Wykorzystanie procesora kontenera |
+| Backend – Memory Utilization | Wykorzystanie pamięci RAM kontenera |
+| Backend – API Response Time | Czas odpowiedzi żądań API |
+
+Wykresy wykorzystują metryki Google Cloud Monitoring i filtrują dane dla usługi `kino-backend`.
+
+Dashboard umożliwia obserwowanie wykorzystania zasobów oraz czasu odpowiedzi API.
