@@ -7,6 +7,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 const movieRoutes = require('./routes/movieRoutes');
+const pool = require('./db');
 
 // Obsługa komunikacji z frontendem
 app.use(cors({
@@ -18,6 +19,25 @@ app.use(express.json());
 
 // Główny adres API filmów
 app.use('/api/movies', movieRoutes);
+
+// Sprawdzenie stanu serwera i połączenia z bazą danych
+app.get('/health', async (req, res) => {
+    try {
+        await pool.query('SELECT 1');
+
+        res.status(200).json({
+            status: 'ok',
+            database: 'connected'
+        });
+    } catch (error) {
+        console.error('Health check - błąd połączenia z bazą danych:', error);
+
+        res.status(503).json({
+            status: 'error',
+            database: 'disconnected'
+        });
+    }
+});
 
 // Test serwera
 app.get('/', (req, res) => {
