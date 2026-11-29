@@ -4,11 +4,15 @@
 
 Projekt przedstawia aplikację internetową umożliwiającą zarządzanie repertuarem kina oraz docelowo rezerwację miejsc na wybrane seanse. Użytkownik może przeglądać dostępne filmy, a administrator może zarządzać ich danymi.
 
-Aplikacja jest rozwijana z wykorzystaniem architektury trójwarstwowej oraz usług chmurowych Google Cloud.
+Aplikacja wykorzystuje architekturę trójwarstwową oraz usługi chmurowe Google Cloud. Frontend został oparty na React i Vite, backend na Node.js i Express, a dane są przechowywane w bazie PostgreSQL działającej w Google Cloud SQL.
+
+Projekt jest wdrożony i dostępny publicznie.
 
 ## 2. Cel projektu
 
 Celem projektu jest stworzenie systemu umożliwiającego wygodne zarządzanie repertuarem i rezerwacjami miejsc kinowych z wykorzystaniem nowoczesnych technologii webowych, REST API oraz relacyjnej bazy danych w chmurze.
+
+Projekt obejmuje również konfigurację infrastruktury chmurowej, automatyzację wdrażania, testowanie oraz monitorowanie działania aplikacji.
 
 ## 3. Funkcjonalności aplikacji
 
@@ -19,9 +23,12 @@ Celem projektu jest stworzenie systemu umożliwiającego wygodne zarządzanie re
 - Dodawanie nowych filmów.
 - Edytowanie danych istniejących filmów.
 - Usuwanie filmów.
-- Walidacja danych po stronie front-endu i back-endu.
+- Walidacja danych po stronie frontendu i backendu.
 - Obsługa komunikatów błędów i potwierdzeń operacji.
 - Przechowywanie danych w Google Cloud SQL.
+- Kontrola stanu API i połączenia z bazą danych.
+- Automatyczne testy API i testy E2E.
+- Automatyzacja kontroli jakości i wdrażania przez GitHub Actions.
 
 ### Planowane funkcjonalności
 
@@ -38,35 +45,70 @@ Celem projektu jest stworzenie systemu umożliwiającego wygodne zarządzanie re
 
 | Element | Technologia |
 |---|---|
-| Front-end | React, Vite |
-| Back-end | Node.js, Express |
-| Komunikacja | REST API, HTTP, JSON |
+| Frontend | React, Vite |
+| Backend | Node.js, Express |
+| Komunikacja | REST API, HTTPS, JSON |
 | Baza danych | PostgreSQL |
 | Usługa bazodanowa | Google Cloud SQL |
-| Połączenie z bazą | Cloud SQL Auth Proxy |
-| Infrastruktura | Google Cloud, VPC, Terraform |
+| Połączenie lokalne z bazą | Cloud SQL Auth Proxy |
+| Hosting frontendu | Firebase Hosting |
+| Środowisko backendu | Google Cloud Run |
+| Sieć chmurowa | Google Cloud VPC |
+| Infrastruktura jako kod | Terraform |
+| Testy backendu | Node.js Test Runner |
+| Testy E2E | Playwright, Chromium |
+| CI/CD | GitHub Actions |
 | Kontrola wersji | Git, GitHub |
+| Monitoring i logi | Google Cloud Monitoring, Cloud Logging |
 
 ## 5. Architektura systemu
 
-Aplikacja wykorzystuje architekturę trójwarstwową:
+Aplikacja wykorzystuje architekturę trójwarstwową opartą na usługach Google Cloud.
 
-1. **Warstwa prezentacji** – React odpowiada za interfejs użytkownika.
-2. **Warstwa aplikacyjna** – Node.js i Express obsługują logikę aplikacji oraz REST API.
-3. **Warstwa danych** – PostgreSQL przechowuje informacje o filmach.
+### 5.1. Diagram architektury
 
-Komunikacja pomiędzy front-endem i back-endem odbywa się za pomocą protokołu HTTP. Dane są przesyłane w formacie JSON.
+```mermaid
+flowchart TB
+    U["Użytkownik"] -->|"HTTPS"| FH["Firebase Hosting<br/>React + Vite"]
+    FH -->|"HTTPS / REST API / JSON"| CR["Google Cloud Run<br/>Node.js + Express"]
+    CR -->|"Prywatna sieć VPC"| SQL[("Google Cloud SQL<br/>PostgreSQL")]
 
-Back-end komunikuje się z bazą danych PostgreSQL przy użyciu biblioteki `pg`. Baza danych działa w usłudze Google Cloud SQL.
+    GH["GitHub Repository"] --> GA["GitHub Actions<br/>CI/CD"]
+    GA -->|"Build i deploy"| FH
+    GA -->|"Build i deploy"| CR
+
+    TF["Terraform"] -.->|"Konfiguracja infrastruktury"| GCP["Google Cloud"]
+    GCP --- CR
+    GCP --- SQL
+```
+
+### 5.2. Warstwy systemu
+
+1. **Warstwa prezentacji** – React i Vite odpowiadają za interfejs użytkownika. Aplikacja jest publikowana za pomocą Firebase Hosting.
+2. **Warstwa aplikacyjna** – Node.js i Express obsługują logikę aplikacji oraz udostępniają REST API uruchomione w Google Cloud Run.
+3. **Warstwa danych** – PostgreSQL przechowuje informacje o filmach. Baza działa w Google Cloud SQL i komunikuje się z backendem przez prywatną sieć VPC.
+
+### 5.3. Komunikacja i wdrażanie
+
+Frontend komunikuje się z backendem przez HTTPS, wykorzystując REST API i format JSON. Backend wykonuje zapytania do PostgreSQL przy użyciu biblioteki `pg`.
+
+Backend korzysta z prywatnego połączenia sieciowego z Google Cloud SQL. Instancja bazy danych nie posiada publicznego adresu IP.
+
+Proces CI/CD realizowany przez GitHub Actions automatyzuje kontrolę jakości, testy oraz wdrażanie aplikacji. Infrastruktura chmurowa jest konfigurowana z wykorzystaniem Terraform.
 
 ## 6. Struktura projektu
 
-```text
 kino-rezerwacje/
+├── .github/
+│   └── workflows/
+│       └── ci.yml
 ├── backend/
 │   ├── controllers/
+│   │   └── movieController.js
 │   ├── routes/
-│   ├── data/
+│   │   └── movieRoutes.js
+│   ├── tests/
+│   │   └── server.test.js
 │   ├── db.js
 │   ├── server.js
 │   ├── .env.example
@@ -79,58 +121,64 @@ kino-rezerwacje/
 │   │   └── App.css
 │   ├── .env.example
 │   ├── Dockerfile
+│   ├── playwright.config.js
 │   └── package.json
 ├── config/
 ├── docs/
+├── terraform/
+│   ├── main.tf
+│   ├── variables.tf
+│   └── outputs.tf
 ├── .gitignore
 └── README.md
-```
 
 ## 7. Dokumentacja REST API
 
-Adres lokalnego API:
+### Adres bazowy API
 
-`http://localhost:3000/api`
+Lokalnie:
+
+`http://localhost:3000`
+
+W środowisku produkcyjnym:
+
+`https://kino-backend-142480704354.europe-central2.run.app`
+
+### Dostępne endpointy
 
 | Metoda | Endpoint | Opis | Odpowiedź |
 |---|---|---|---|
-| GET | `/movies` | Pobieranie listy filmów | 200 |
-| GET | `/movies/:id` | Pobieranie filmu o podanym ID | 200 / 404 |
-| POST | `/movies` | Dodawanie filmu | 201 / 400 |
-| PUT | `/movies/:id` | Aktualizacja danych filmu | 200 / 400 / 404 |
-| DELETE | `/movies/:id` | Usuwanie filmu | 200 / 404 |
-
-### Przykładowe dane filmu
-
-```json
-{
-  "title": "Interstellar",
-  "genre": "Sci-Fi / Dramat",
-  "duration": 169,
-  "rating": 8.7
-}
-```
+| GET | `/` | Informacja o działaniu API | 200 |
+| GET | `/health` | Kontrola działania API i połączenia z bazą danych | 200 / 503 |
+| GET | `/api/movies` | Pobieranie listy wszystkich filmów | 200 / 500 |
+| GET | `/api/movies/:id` | Pobieranie filmu o podanym ID | 200 / 400 / 404 / 500 |
+| POST | `/api/movies` | Dodawanie nowego filmu | 201 / 400 / 500 |
+| PUT | `/api/movies/:id` | Aktualizacja danych filmu | 200 / 400 / 404 / 500 |
+| DELETE | `/api/movies/:id` | Usuwanie filmu | 200 / 400 / 404 / 500 |
 
 ### Walidacja danych
 
-API sprawdza:
+Podczas dodawania i aktualizacji filmu API sprawdza:
 
-- Czy tytuł i gatunek zostały podane.
-- Czy czas trwania jest dodatnią liczbą całkowitą.
-- Czy ocena jest liczbą z zakresu od 0 do 10.
-- Czy film o podanym identyfikatorze istnieje.
+- tytuł i gatunek – wymagane, nie mogą być puste;
+- czas trwania – dodatnia liczba całkowita;
+- ocenę – liczbę z zakresu od 0 do 10;
+- identyfikator filmu – dodatnią liczbę całkowitą.
 
-W przypadku nieprawidłowych danych API zwraca odpowiedź 400. Jeśli film nie istnieje, zwracany jest kod 404. Błędy serwera obsługiwane są kodem 500.
+Nieprawidłowy format JSON zwraca HTTP 400. Nieobsługiwane adresy zwracają HTTP 404. W przypadku nieoczekiwanych błędów serwera zwracany jest HTTP 500.
+
+Endpoint `/health` wykonuje zapytanie kontrolne do bazy danych. W przypadku problemów z połączeniem zwraca HTTP 503.
 
 ## 8. Uruchomienie lokalne
 
 ### Wymagania
 
-- Node.js
-- npm
-- Git
-- Dostęp do instancji Google Cloud SQL
-- Cloud SQL Auth Proxy
+- Node.js.
+- npm.
+- Git.
+- Lokalna instancja PostgreSQL lub dostęp do Google Cloud SQL.
+- Cloud SQL Auth Proxy – w przypadku korzystania z Google Cloud SQL.
+- Odpowiednia łączność sieciowa z prywatną siecią VPC, jeśli używana jest prywatna instancja Cloud SQL.
 
 ### Krok 1. Pobranie projektu
 
@@ -144,13 +192,13 @@ cd kino-rezerwacje
 W katalogu `backend`:
 
 ```bash
-npm install
+npm ci
 ```
 
 W katalogu `frontend`:
 
 ```bash
-npm install
+npm ci
 ```
 
 ### Krok 3. Konfiguracja zmiennych środowiskowych
@@ -175,17 +223,25 @@ VITE_API_URL=http://localhost:3000/api
 
 Należy uzupełnić dane dostępowe do własnej instancji bazy danych. Poufne dane nie mogą być umieszczane w repozytorium GitHub.
 
-### Krok 4. Uruchomienie Cloud SQL Auth Proxy
+### Krok 4. Przygotowanie bazy danych
 
-W katalogu `backend`:
+Można wykorzystać lokalną instancję PostgreSQL albo Google Cloud SQL.
+
+W przypadku lokalnej bazy danych należy przygotować bazę `kino_db`, użytkownika oraz wymaganą tabelę `movies`.
+
+W przypadku korzystania z Google Cloud SQL należy uruchomić Cloud SQL Auth Proxy.
+
+W katalogu `backend`, jeśli dostępny jest plik `cloud-sql-proxy.exe`:
 
 ```powershell
-.\cloud-sql-proxy.exe kino-rezerwacje:europe-central2:kino-postgres
+.\cloud-sql-proxy.exe --private-ip kino-rezerwacje:europe-central2:kino-postgres
 ```
 
-Proxy umożliwia lokalnemu back-endowi połączenie z bazą danych Google Cloud SQL.
+**Ważne:** instancja Cloud SQL korzysta z prywatnego adresu IP. Samo uruchomienie Cloud SQL Auth Proxy nie zapewnia komputerowi dostępu do prywatnej sieci VPC. Komputer musi mieć odpowiednią łączność sieciową z tą siecią, np. przez skonfigurowany VPN lub inne środowisko z dostępem do VPC.
 
-### Krok 5. Uruchomienie back-endu
+Jeżeli nie ma takiej łączności, do lokalnego uruchomienia projektu należy wykorzystać lokalną instancję PostgreSQL.
+
+### Krok 5. Uruchomienie backendu
 
 W osobnym terminalu, w katalogu `backend`:
 
@@ -197,7 +253,7 @@ Serwer API będzie dostępny pod adresem:
 
 `http://localhost:3000`
 
-### Krok 6. Uruchomienie front-endu
+### Krok 6. Uruchomienie frontendu
 
 W osobnym terminalu, w katalogu `frontend`:
 
@@ -209,31 +265,58 @@ Aplikacja będzie dostępna pod adresem:
 
 `http://localhost:5173`
 
+### 8.1. Wersja produkcyjna – Live Demo
+
+Projekt jest wdrożony i dostępny publicznie w usługach Google Cloud i Firebase.
+
+| Usługa | Adres |
+|---|---|
+| Aplikacja frontendowa | https://kino-rezerwacje.web.app |
+| Backend REST API | https://kino-backend-142480704354.europe-central2.run.app |
+| Kontrola zdrowia API | https://kino-backend-142480704354.europe-central2.run.app/health |
+| Lista filmów | https://kino-backend-142480704354.europe-central2.run.app/api/movies |
+
+Frontend komunikuje się z backendem przez HTTPS. Backend pobiera dane filmów z bazy PostgreSQL działającej w Google Cloud SQL.
+
 ## 9. Zmienne środowiskowe i bezpieczeństwo
 
 Konfiguracja aplikacji jest przechowywana w zmiennych środowiskowych.
 
 Wykorzystywane zmienne:
 
-- `VITE_API_URL` – adres REST API.
-- `DB_HOST` – adres serwera bazy danych.
-- `DB_PORT` – port PostgreSQL.
-- `DB_NAME` – nazwa bazy danych.
-- `DB_USER` – użytkownik bazy danych.
-- `DB_PASSWORD` – hasło użytkownika bazy danych.
+| Zmienna | Opis |
+|---|---|
+| `VITE_API_URL` | Adres REST API wykorzystywany przez frontend |
+| `DB_HOST` | Adres serwera bazy danych |
+| `DB_PORT` | Port PostgreSQL |
+| `DB_NAME` | Nazwa bazy danych |
+| `DB_USER` | Użytkownik bazy danych |
+| `DB_PASSWORD` | Hasło użytkownika bazy danych |
 
-Pliki zawierające poufne dane są wykluczone z repozytorium za pomocą `.gitignore`.
+Przykładowe pliki konfiguracyjne:
+
+- `backend/.env.example`
+- `frontend/.env.example`
+
+Pliki zawierające poufne dane, takie jak `.env` i `.env.local`, są wykluczone z repozytorium za pomocą `.gitignore`.
+
+W repozytorium nie należy umieszczać prawdziwych haseł, kluczy ani danych uwierzytelniających.
 
 ## 10. Infrastruktura i wdrożenie
 
-Projekt wykorzystuje usługi Google Cloud:
+Projekt wykorzystuje następujące usługi Google Cloud i Firebase:
 
-- Google Cloud SQL – zarządzana instancja PostgreSQL.
-- Google Cloud VPC – prywatna sieć wirtualna.
-- Cloud SQL Auth Proxy – bezpieczne połączenie lokalnego środowiska z bazą danych.
-- Terraform – konfiguracja i zarządzanie infrastrukturą jako kodem.
+- **Firebase Hosting** – hosting aplikacji frontendowej.
+- **Google Cloud Run** – środowisko uruchomieniowe backendu REST API.
+- **Google Cloud SQL** – zarządzana instancja PostgreSQL.
+- **Google Cloud VPC** – prywatna sieć wirtualna umożliwiająca komunikację backendu z bazą danych.
+- **Cloud SQL Auth Proxy** – narzędzie umożliwiające lokalne połączenie z Cloud SQL.
+- **Terraform** – konfiguracja i zarządzanie infrastrukturą jako kodem.
+- **GitHub Actions** – automatyzacja testów, kontroli jakości i wdrażania.
 
-Docelowe wdrożenie aplikacji wymaga przygotowania środowiska uruchomieniowego dla front-endu i back-endu.
+Frontend jest publikowany w Firebase Hosting, natomiast backend działa w Google Cloud Run. Baza danych PostgreSQL działa w Google Cloud SQL i korzysta z prywatnego adresu IP.
+
+Proces CI/CD automatyzuje budowanie aplikacji, uruchamianie testów i wdrażanie zmian do środowiska produkcyjnego.
 
 ## 11. Kontrola wersji
 
@@ -243,12 +326,25 @@ https://github.com/wrx81986/kino-rezerwacje
 
 Główną gałęzią projektu jest `main`.
 
-Zmiany w kodzie są zapisywane za pomocą commitów i przesyłane do zdalnego repozytorium.
+Zmiany w kodzie są zapisywane za pomocą commitów i przesyłane do zdalnego repozytorium. Projekt wykorzystuje gałęzie robocze, pull requesty oraz kontrolę poprawności zmian za pomocą GitHub Actions.
 
-## 12. Igor Jarczewski
+Wersja `v1.0.0` została opublikowana jako pierwsze stabilne wydanie projektu.
+
+## 12. Autor i role
+
+**Autor:** Igor Jarczewski
 
 Projekt indywidualny realizowany w ramach przedmiotu Projekt Zespołowy.
 
+| Rola | Zakres odpowiedzialności |
+|---|---|
+| Project Owner | Planowanie, organizacja i rozwój projektu |
+| Full-Stack Developer | Implementacja frontendu i backendu |
+| Backend Developer | REST API, Node.js, Express i integracja z PostgreSQL |
+| Frontend Developer | Interfejs użytkownika React i Vite |
+| Cloud / DevOps Engineer | Google Cloud, Firebase, Cloud Run, Cloud SQL, Terraform i CI/CD |
+| QA Engineer | Testy API, testy E2E i kontrola jakości |
+| Technical Writer | Dokumentacja projektu i instrukcje uruchomienia |
 
 ## 13. Bezpieczeństwo infrastruktury i reguły dostępu
 
@@ -256,56 +352,65 @@ Projekt wykorzystuje zarządzane usługi Google Cloud i Firebase. Kontrola dost�
 
 ### 13.1. Warstwa prezentacji – Firebase Hosting
 
-| Kierunek | Port | Źródło / cel | Zasada |
-|---|---:|---|---|
-| Inbound | TCP 443 | Internet | Publiczny dostęp do aplikacji przez HTTPS |
-| Inbound | TCP 80 | Internet | Przekierowanie HTTP na HTTPS |
-| Outbound | TCP 443 | Przeglądarka użytkownika → Cloud Run | Komunikacja z REST API przez HTTPS |
+Firebase Hosting udostępnia aplikację frontendową przez HTTPS.
+
+| Element | Konfiguracja |
+|---|---|
+| HTTPS | Publiczny dostęp do aplikacji przez port 443 |
+| HTTP | Przekierowanie na HTTPS |
+| Komunikacja z API | Żądania HTTPS z przeglądarki do Cloud Run |
 
 Firebase Hosting jest usługą zarządzaną. Reguły ruchu są obsługiwane przez platformę, bez konieczności konfigurowania własnej maszyny wirtualnej ani grupy reguł firewall.
 
 ### 13.2. Warstwa aplikacyjna – Cloud Run
 
-| Kierunek | Port | Źródło / cel | Zasada |
-|---|---:|---|---|
-| Inbound | TCP 443 | Internet | Publiczny dostęp do REST API przez HTTPS |
-| Inbound | TCP 80 | Internet | Przekierowanie HTTP na HTTPS |
-| Inbound | TCP 22 | — | Brak dostępu SSH – usługa zarządzana |
-| Inbound | TCP 3389 | — | Brak dostępu RDP – usługa zarządzana |
-| Outbound | TCP 5432 | Cloud SQL – prywatny adres IP 172.28.18.3 | Połączenie z PostgreSQL przez prywatną sieć VPC |
+| Element | Konfiguracja |
+|---|---|
+| Usługa | `kino-backend` |
+| Dostęp | Publiczny |
+| Ingress | `all` |
+| Uprawnienie wywoływania | `roles/run.invoker` dla `allUsers` |
+| Protokół komunikacji | HTTPS |
+| Połączenie z bazą | Prywatna sieć VPC |
+| Konto usługi | `kino-backend-runtime` |
 
 Usługa Cloud Run korzysta z sieci `kino-vpc` i podsieci `kino-app-subnet`. Ruch do prywatnych zakresów adresowych jest kierowany przez VPC.
 
-Backend posiada publiczny punkt dostępu, ponieważ frontend Firebase komunikuje się z REST API bezpośrednio z przeglądarki. Dostęp do wywoływania usługi jest obecnie przyznany przez rolę IAM `roles/run.invoker` dla `allUsers`. Jest to świadoma konfiguracja obecnej architektury, a nie ograniczenie dostępu wyłącznie do Firebase Hosting.
+Backend posiada publiczny punkt dostępu, ponieważ frontend Firebase komunikuje się z REST API bezpośrednio z przeglądarki. Dostęp do wywoływania usługi jest obecnie przyznany przez rolę IAM `roles/run.invoker` dla `allUsers`.
+
+Jest to świadoma konfiguracja obecnej architektury. Oznacza to, że samo korzystanie z Firebase Hosting nie ogranicza możliwości wywoływania API do użytkowników tej aplikacji.
 
 Usługa korzysta z dedykowanego konta `kino-backend-runtime`, któremu przyznano rolę `roles/cloudsql.client` niezbędną do komunikacji z bazą danych.
 
+Cloud Run jest usługą zarządzaną, dlatego nie udostępnia tradycyjnego dostępu administracyjnego SSH ani RDP do maszyny wirtualnej.
+
 ### 13.3. Warstwa danych – Google Cloud SQL
 
-| Kierunek | Port | Źródło / cel | Zasada |
-|---|---:|---|---|
-| Inbound | TCP 5432 | Backend Cloud Run przez prywatną sieć VPC | Dostęp do PostgreSQL przez prywatny adres IP |
-| Inbound | TCP 5432 | Publiczny Internet (`0.0.0.0/0`) | Brak dostępu – publiczny adres IP wyłączony |
-| Inbound | TCP 3306 | — | Nie dotyczy – projekt korzysta z PostgreSQL |
-| Outbound | — | — | Brak skonfigurowanego publicznego dostępu wychodzącego z bazy |
+| Element | Konfiguracja |
+|---|---|
+| Instancja | `kino-postgres` |
+| Silnik | PostgreSQL |
+| Adres prywatny | `172.28.18.3` |
+| Sieć | `kino-vpc` |
+| Publiczny adres IP | Wyłączony |
+| Dozwolone publiczne adresy IP | Brak skonfigurowanych `authorizedNetworks` |
+| Tryb SSL | `ENCRYPTED_ONLY` |
 
 Instancja Cloud SQL `kino-postgres` nie posiada publicznego adresu IP. Dostęp do bazy odbywa się przez prywatny adres `172.28.18.3` w sieci `kino-vpc`.
 
-Nie skonfigurowano publicznych dozwolonych adresów IP (`authorizedNetworks`). Połączenia z bazą wymagają szyfrowania – ustawienie `sslMode` ma wartość `ENCRYPTED_ONLY`.
+Połączenia z bazą wymagają szyfrowania. Dostęp do Cloud SQL jest realizowany przez backend Cloud Run z wykorzystaniem dedykowanego konta usługi.
 
 ### 13.4. Podsumowanie zabezpieczeń
 
 - Baza PostgreSQL jest niedostępna bezpośrednio z publicznego Internetu.
 - Komunikacja z aplikacją i API odbywa się przez HTTPS.
 - Żądania HTTP są przekierowywane na HTTPS.
-- Cloud Run nie udostępnia portów administracyjnych SSH (22) ani RDP (3389).
+- Cloud Run nie udostępnia tradycyjnych portów administracyjnych SSH (22) ani RDP (3389).
 - Backend korzysta z dedykowanego konta usługi z ograniczonymi uprawnieniami.
 - Dostęp do Cloud SQL odbywa się przez prywatną sieć VPC.
 - Usługi Firebase Hosting, Cloud Run i Cloud SQL korzystają z zarządzanych mechanizmów bezpieczeństwa Google Cloud.
 
 **Uwaga architektoniczna:** backend jest publicznie dostępny, ponieważ aplikacja frontendowa wywołuje jego API bezpośrednio. Ograniczenie dostępu wyłącznie do warstwy prezentacji wymagałoby zmiany architektury, np. zastosowania pośredniczącego backendu lub dodatkowego mechanizmu uwierzytelniania.
-
-$section =
 
 ## 14. Monitoring, logi i kontrola kosztów
 
@@ -315,7 +420,7 @@ W projekcie skonfigurowano miesięczny budżet Google Cloud:
 
 | Parametr | Wartość |
 |---|---|
-| Nazwa | kino-rezerwacje-monthly-budget-200PLN |
+| Nazwa | `kino-rezerwacje-monthly-budget-200PLN` |
 | Budżet miesięczny | 200 PLN |
 | Próg ostrzegawczy | 50% – 100 PLN |
 | Próg ostrzegawczy | 90% – 180 PLN |
@@ -335,7 +440,11 @@ Logi bazy danych są dostępne dla zasobu Cloud SQL – instancja `kino-postgres
 
 Oba strumienie logów można przeglądać i filtrować w jednym miejscu za pomocą Logs Explorer.
 
-Przykładowe zapytanie: `resource.type=("cloud_run_revision" OR "cloudsql_database")`
+Przykładowe zapytanie:
+
+```text
+resource.type=("cloud_run_revision" OR "cloudsql_database")
+```
 
 ### 14.3. Endpoint kontroli zdrowia API
 
@@ -345,7 +454,14 @@ Backend udostępnia endpoint:
 
 Endpoint wykonuje zapytanie kontrolne do PostgreSQL (`SELECT 1`) i zwraca informację o stanie aplikacji oraz połączenia z bazą danych.
 
-Przykładowa poprawna odpowiedź HTTP 200: `{"status":"ok","database":"connected"}`
+Przykładowa poprawna odpowiedź HTTP 200:
+
+```json
+{
+  "status": "ok",
+  "database": "connected"
+}
+```
 
 W przypadku problemu z połączeniem z bazą danych endpoint zwraca HTTP 503 oraz informację o niedostępności bazy.
 
@@ -371,13 +487,14 @@ Projekt wykorzystuje automatyczne testy backendu oraz testy end-to-end (E2E) fro
 
 ### 15.1. Testy API backendu
 
-Testy backendu wykorzystują wbudowany moduł `node:test` i sprawdzają m.in.:
+Testy backendu wykorzystują wbudowany moduł `node:test` i sprawdzają między innymi:
 
-- poprawność odpowiedzi endpointów REST API,
-- statusy HTTP i nagłówki odpowiedzi,
-- pobieranie, dodawanie, edycję i usuwanie filmów,
-- walidację danych wejściowych,
-- obsługę nieistniejących zasobów i błędnych żądań.
+- poprawność odpowiedzi endpointów REST API;
+- statusy HTTP i nagłówki odpowiedzi;
+- pobieranie, dodawanie, edycję i usuwanie filmów;
+- walidację danych wejściowych;
+- obsługę nieistniejących zasobów i błędnych żądań;
+- obsługę błędów połączenia z bazą danych.
 
 Uruchomienie testów lokalnie:
 
@@ -417,7 +534,7 @@ Playwright generuje raport HTML, który można otworzyć poleceniem:
 npx playwright show-report
 ```
 
-W przypadku niepowodzenia testów Playwright zapisuje materiały diagnostyczne, w tym zrzuty ekranu, nagrania wideo i ślady wykonania testu (trace).
+W przypadku niepowodzenia testów Playwright może zapisać materiały diagnostyczne, w tym zrzuty ekranu, nagrania wideo i ślady wykonania testu (trace).
 
 ### 15.4. Testy w GitHub Actions
 
@@ -426,11 +543,14 @@ Proces CI/CD uruchamia automatycznie następujące zadania:
 | Zadanie | Zakres |
 |---|---|
 | Frontend Build | Instalacja zależności, kontrola jakości kodu i budowanie frontendu |
-| Backend Check | Instalacja zależności i testy backendu |
-| Frontend E2E Tests | Uruchomienie testów interfejsu w przeglądarce Chromium |
+| Backend Tests | Instalacja zależności i testy backendu |
+| E2E Tests | Uruchomienie testów interfejsu w przeglądarce Chromium |
+| Deploy to Google Cloud | Wdrożenie aplikacji po poprawnym zakończeniu wcześniejszych zadań |
 
-Wdrożenie aplikacji jest uzależnione od poprawnego zakończenia wszystkich trzech zadań.
+Wdrożenie aplikacji jest uzależnione od poprawnego zakończenia zadań frontend, backend i E2E. Zadanie wdrażania jest uruchamiane po zmianach na gałęzi `main`.
 
-Wyniki testów można sprawdzić w zakładce **Actions** repozytorium GitHub. Po zakończeniu zadania E2E raporty i materiały diagnostyczne są udostępniane jako artefakty GitHub Actions przez 7 dni.
+Wyniki testów można sprawdzić w zakładce **Actions** repozytorium GitHub.
+
+Raport Playwright oraz dostępne materiały diagnostyczne są publikowane jako artefakty GitHub Actions. Ich dostępność zależy od tego, jakie pliki zostały wygenerowane i przesłane w danym uruchomieniu workflow. Skonfigurowany okres przechowywania artefaktów wynosi 7 dni.
 
 Zielony status oznacza poprawne zakończenie danego zadania. Czerwony status oznacza błąd wymagający analizy logów i raportów testowych.
