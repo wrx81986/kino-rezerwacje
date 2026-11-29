@@ -318,6 +318,13 @@ Frontend jest publikowany w Firebase Hosting, natomiast backend działa w Google
 
 Proces CI/CD automatyzuje budowanie aplikacji, uruchamianie testów i wdrażanie zmian do środowiska produkcyjnego.
 
+### Aktywna aplikacja – Live URL
+
+- **Frontend:** https://kino-rezerwacje.web.app
+- **Backend API:** https://kino-backend-142480704354.europe-central2.run.app
+- **Kontrola zdrowia API:** https://kino-backend-142480704354.europe-central2.run.app/health
+- **Lista filmów:** https://kino-backend-142480704354.europe-central2.run.app/api/movies
+
 ## 11. Kontrola wersji
 
 Kod źródłowy projektu jest przechowywany w repozytorium GitHub:
