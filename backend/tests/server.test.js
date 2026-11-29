@@ -1,3 +1,4 @@
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const app = require('../server');
@@ -47,6 +48,22 @@ test('API odpowiada poprawnie na żądania HTTP', async (t) => {
                 assert.equal(response.status, 200);
                 assert.equal(data.status, 'ok');
                 assert.equal(data.database, 'connected');
+            }
+        );
+    });
+
+    await t.test('GET /health zwraca status 503 przy awarii bazy danych', async () => {
+        await withQueryStub(
+            async () => {
+                throw new Error('Database connection failed');
+            },
+            async () => {
+                const response = await fetch(`${baseUrl}/health`);
+                const data = await response.json();
+
+                assert.equal(response.status, 503);
+                assert.equal(data.status, 'error');
+                assert.equal(data.database, 'disconnected');
             }
         );
     });
@@ -138,7 +155,12 @@ test('API odpowiada poprawnie na żądania HTTP', async (t) => {
         const response = await fetch(`${baseUrl}/api/movies`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ title: '', genre: '', duration: -1, rating: 15 })
+            body: JSON.stringify({
+                title: '',
+                genre: '',
+                duration: -1,
+                rating: 15
+            })
         });
 
         const data = await response.json();
@@ -149,7 +171,9 @@ test('API odpowiada poprawnie na żądania HTTP', async (t) => {
 
     await t.test('PUT /api/movies/:id aktualizuje film', async () => {
         await withQueryStub(
-            async () => ({ rows: [{ ...movie, title: 'Zaktualizowany film' }] }),
+            async () => ({
+                rows: [{ ...movie, title: 'Zaktualizowany film' }]
+            }),
             async () => {
                 const response = await fetch(`${baseUrl}/api/movies/99`, {
                     method: 'PUT',
