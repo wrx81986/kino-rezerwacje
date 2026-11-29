@@ -364,3 +364,73 @@ Dashboard zawiera trzy wykresy monitorujące usługę Cloud Run `kino-backend`:
 Wykresy wykorzystują metryki Google Cloud Monitoring i filtrują dane dla usługi `kino-backend`.
 
 Dashboard umożliwia obserwowanie wykorzystania zasobów oraz czasu odpowiedzi API.
+
+## 15. Testy automatyczne i kontrola jakości
+
+Projekt wykorzystuje automatyczne testy backendu oraz testy end-to-end (E2E) frontendu. Testy są uruchamiane lokalnie oraz w procesie GitHub Actions.
+
+### 15.1. Testy API backendu
+
+Testy backendu wykorzystują wbudowany moduł `node:test` i sprawdzają m.in.:
+
+- poprawność odpowiedzi endpointów REST API,
+- statusy HTTP i nagłówki odpowiedzi,
+- pobieranie, dodawanie, edycję i usuwanie filmów,
+- walidację danych wejściowych,
+- obsługę nieistniejących zasobów i błędnych żądań.
+
+Uruchomienie testów lokalnie:
+
+```bash
+cd backend
+npm ci
+npm test
+```
+
+### 15.2. Testy E2E frontendu – Playwright
+
+Do automatycznego testowania interfejsu wykorzystano Playwright z przeglądarką Chromium.
+
+Scenariusz E2E sprawdza podstawową ścieżkę użytkownika:
+
+1. Wyświetlenie listy filmów.
+2. Dodanie nowego filmu.
+3. Edycję dodanego filmu.
+4. Usunięcie filmu.
+
+Test korzysta z mockowanego API, dlatego nie modyfikuje danych w produkcyjnej bazie PostgreSQL.
+
+Uruchomienie testów lokalnie:
+
+```bash
+cd frontend
+npm ci
+npx playwright install chromium
+npm run test:e2e
+```
+
+### 15.3. Raporty z testów
+
+Playwright generuje raport HTML, który można otworzyć poleceniem:
+
+```bash
+npx playwright show-report
+```
+
+W przypadku niepowodzenia testów Playwright zapisuje materiały diagnostyczne, w tym zrzuty ekranu, nagrania wideo i ślady wykonania testu (trace).
+
+### 15.4. Testy w GitHub Actions
+
+Proces CI/CD uruchamia automatycznie następujące zadania:
+
+| Zadanie | Zakres |
+|---|---|
+| Frontend Build | Instalacja zależności, kontrola jakości kodu i budowanie frontendu |
+| Backend Check | Instalacja zależności i testy backendu |
+| Frontend E2E Tests | Uruchomienie testów interfejsu w przeglądarce Chromium |
+
+Wdrożenie aplikacji jest uzależnione od poprawnego zakończenia wszystkich trzech zadań.
+
+Wyniki testów można sprawdzić w zakładce **Actions** repozytorium GitHub. Po zakończeniu zadania E2E raporty i materiały diagnostyczne są udostępniane jako artefakty GitHub Actions przez 7 dni.
+
+Zielony status oznacza poprawne zakończenie danego zadania. Czerwony status oznacza błąd wymagający analizy logów i raportów testowych.
